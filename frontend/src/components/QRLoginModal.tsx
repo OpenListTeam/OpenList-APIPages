@@ -148,7 +148,7 @@ export default function QRLoginModal({ type, open, onClose, onSuccess }: Props) 
         setStatus(t('qr.networkError'), 'error')
         setShowRefresh(true)
       }
-    }, 2000)
+    }, 3000)
   }, [onSuccess, stopPolling, t])
 
   const start115 = useCallback(async () => {
