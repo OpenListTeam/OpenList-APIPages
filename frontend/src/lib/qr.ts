@@ -12,14 +12,9 @@ export interface AlicloudStatusResponse {
   success: boolean
   status?: 'WAITING' | 'SCANED' | 'CONFIRMED' | 'EXPIRED'
   error?: string
-}
-
-export interface AlicloudUserInfoResponse {
-  success: boolean
-  user_info?: { nick_name?: string; user_id?: string }
   access_token?: string
   refresh_token?: string
-  error?: string
+  user_info?: { nick_name?: string; user_id?: string }
 }
 
 export interface Cloud115QRResponse {
@@ -40,21 +35,8 @@ export async function generateAlicloudQR(): Promise<AlicloudQRResponse> {
 }
 
 export async function checkAlicloudStatus(sessionId: string): Promise<AlicloudStatusResponse> {
-  const res = await fetchWithFingerprint(`/alicloud2/check_login?session_id=${sessionId}`)
+  const res = await fetchWithFingerprint(`/alicloud2/check_login?session_id=${encodeURIComponent(sessionId)}`)
   return res.json()
-}
-
-export async function getAlicloudUserInfo(sessionId: string): Promise<AlicloudUserInfoResponse> {
-  const res = await fetchWithFingerprint(`/alicloud2/get_user_info?session_id=${sessionId}`)
-  return res.json()
-}
-
-export async function logoutAlicloud(sessionId: string): Promise<void> {
-  try {
-    await fetchWithFingerprint(`/alicloud2/logout?session_id=${sessionId}`)
-  } catch {
-    /* 忽略清理会话失败 */
-  }
 }
 
 export async function generateCloud115QR(): Promise<Cloud115QRResponse> {

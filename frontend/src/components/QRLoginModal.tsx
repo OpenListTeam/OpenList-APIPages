@@ -5,8 +5,6 @@ import { ReloadOutlined, SyncOutlined } from '@ant-design/icons'
 import {
   generateAlicloudQR,
   checkAlicloudStatus,
-  getAlicloudUserInfo,
-  logoutAlicloud,
   generateCloud115QR,
   checkCloud115Status,
   qrImageUrl,
@@ -126,16 +124,14 @@ export default function QRLoginModal({ type, open, onClose, onSuccess }: Props) 
           case 'CONFIRMED': {
             setStatus(t('qr.confirmed'), 'success')
             stopPolling()
-            const info = await getAlicloudUserInfo(sessionId)
-            if (info.success) {
+            if (result.access_token) {
               onSuccess({
-                accessToken: info.access_token,
-                refreshToken: info.refresh_token,
-                uid: info.user_info?.nick_name || info.user_info?.user_id,
+                accessToken: result.access_token,
+                refreshToken: result.refresh_token,
+                uid: result.user_info?.nick_name || result.user_info?.user_id,
               })
-              await logoutAlicloud(sessionId)
-              sessionIdRef.current = null
             }
+            sessionIdRef.current = null
             break
           }
           case 'EXPIRED':
@@ -208,11 +204,10 @@ export default function QRLoginModal({ type, open, onClose, onSuccess }: Props) 
     else void start115()
   }, [type, startAlicloud, start115])
 
-  const cleanup = useCallback(async () => {
+  const cleanup = useCallback(() => {
     closedRef.current = true
     stopPolling()
-    if (type === 'alicloud' && sessionIdRef.current) {
-      await logoutAlicloud(sessionIdRef.current)
+    if (type === 'alicloud') {
       sessionIdRef.current = null
     }
     body115Ref.current = null
@@ -222,10 +217,10 @@ export default function QRLoginModal({ type, open, onClose, onSuccess }: Props) 
     if (open) {
       start()
     } else {
-      void cleanup()
+      cleanup()
     }
     return () => {
-      void cleanup()
+      cleanup()
     }
   }, [open, start, cleanup])
 

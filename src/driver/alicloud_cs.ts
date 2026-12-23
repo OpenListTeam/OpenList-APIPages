@@ -1,7 +1,6 @@
 import {Context} from "hono";
-import * as local from "hono/cookie";
-import * as configs from "../shares/configs";
 import * as refresh from "../shares/refresh";
+import {getQRStateSecret, QRFlowState, sealQRState, unsealQRState} from "../shares/qrstate";
 
 // 阿里云盘扫码登录相关接口定义
 interface QRCodeData {
@@ -54,17 +53,14 @@ interface AliCloudApiResponse {
     };
 }
 
-// 阿里云盘扫码登录类
+// 阿里云盘扫码登录类（单次请求内使用，不跨请求保存状态）
 class AlipanQRLogin {
-    private session_id: string;
     private csrf_token: string;
     private umid_token: string;
-    private qr_code_data: QRCodeData | null = null;
     private access_token: string | null = null;
     private refresh_token: string | null = null;
 
     constructor() {
-        this.session_id = this.generateUUID();
         this.csrf_token = "MuSysYVxW5AMGblcOTSKb3";
         this.umid_token = this.generateUUID().replace(/-/g, '');
     }
@@ -209,14 +205,13 @@ class AlipanQRLogin {
                         const codeContent = data.codeContent;
                         
                         if (codeContent) {
-                            this.qr_code_data = {
+                            return {
                                 qrCodeUrl: codeContent,
                                 ck: data.ck,
                                 t: data.t,
                                 resultCode: data.resultCode,
                                 processFinished: data.processFinished
                             };
-                            return this.qr_code_data;
                         }
                     }
                 }
@@ -229,23 +224,19 @@ class AlipanQRLogin {
     }
 
     // 查询二维码状态
-    async queryQRStatus(): Promise<QRStatusResponse | null> {
+    async queryQRStatus(ck?: string, t?: string): Promise<QRStatusResponse | null> {
         try {
-            if (!this.qr_code_data) {
-                return null;
-            }
-
             const queryUrl = "https://passport.alipan.com/newlogin/qrcode/query.do";
             const formData = new URLSearchParams({
                 'appName': 'aliyun_drive',
                 'fromSite': '52'
             });
 
-            if (this.qr_code_data.ck) {
-                formData.append('ck', this.qr_code_data.ck);
+            if (ck) {
+                formData.append('ck', ck);
             }
-            if (this.qr_code_data.t) {
-                formData.append('t', this.qr_code_data.t);
+            if (t) {
+                formData.append('t', t);
             }
 
             const headers = {
@@ -339,15 +330,16 @@ class AlipanQRLogin {
     }
 
     // 获取用户信息
-    async getUserInfo(): Promise<UserInfo | null> {
+    async getUserInfo(token?: string): Promise<UserInfo | null> {
         try {
-            if (!this.access_token) {
+            const accessToken = token || this.access_token;
+            if (!accessToken) {
                 return null;
             }
 
             const userUrl = "https://user.aliyundrive.com/v2/user/get";
             const headers = {
-                'Authorization': `Bearer ${this.access_token}`,
+                'Authorization': `Bearer ${accessToken}`,
                 'Content-Type': 'application/json'
             };
 
@@ -368,15 +360,16 @@ class AlipanQRLogin {
     }
 
     // 获取网盘信息
-    async getDriveInfo(): Promise<DriveInfo | null> {
+    async getDriveInfo(token?: string): Promise<DriveInfo | null> {
         try {
-            if (!this.access_token) {
+            const accessToken = token || this.access_token;
+            if (!accessToken) {
                 return null;
             }
 
             const driveUrl = "https://api.aliyundrive.com/adrive/v1/user/driveCapacityDetails";
             const headers = {
-                'Authorization': `Bearer ${this.access_token}`,
+                'Authorization': `Bearer ${accessToken}`,
                 'Content-Type': 'application/json'
             };
 
@@ -412,100 +405,25 @@ class AlipanQRLogin {
     }
 }
 
-// 会话管理接口
-interface SessionData {
-    instance: AlipanQRLogin;
-    createdAt: number;
-    lastAccess: number;
-    clientFingerprint?: string;
-}
-
-// 全局实例存储 - 改为存储会话数据而不是直接存储实例
-const loginSessions = new Map<string, SessionData>();
-
 // 会话过期时间（30分钟）
 const SESSION_TIMEOUT = 30 * 60 * 1000;
 
-// 生成安全的会话ID
-function generateSecureSessionId(): string {
-    const timestamp = Date.now().toString(36);
-    const randomPart = Math.random().toString(36).substring(2, 15);
-    const randomPart2 = Math.random().toString(36).substring(2, 15);
-    return `${timestamp}-${randomPart}-${randomPart2}`;
+function getClientFingerprint(c: Context): string {
+    return c.req.header('X-Client-Fingerprint') || c.req.header('User-Agent') || '';
 }
 
-// 清理过期会话
-function cleanupExpiredSessions() {
-    const now = Date.now();
-    for (const [sessionId, sessionData] of loginSessions.entries()) {
-        if (now - sessionData.lastAccess > SESSION_TIMEOUT) {
-            loginSessions.delete(sessionId);
-            // console.log(`清理过期会话: ${sessionId}`);
-        }
+function verifyFingerprint(state: QRFlowState, clientFingerprint?: string): boolean {
+    if (state.fp && clientFingerprint) {
+        return state.fp === clientFingerprint;
     }
-}
-
-// 注意：不能在全局作用域使用 setInterval，改为在每次请求时检查过期会话
-
-// 获取或创建会话
-function getOrCreateSession(sessionId?: string, clientFingerprint?: string): { sessionId: string, sessionData: SessionData } {
-    const now = Date.now();
-    
-    // 如果提供了sessionId，尝试获取现有会话
-    if (sessionId && loginSessions.has(sessionId)) {
-        const sessionData = loginSessions.get(sessionId)!;
-        
-        // 检查会话是否过期
-        if (now - sessionData.lastAccess > SESSION_TIMEOUT) {
-            loginSessions.delete(sessionId);
-            // console.log(`会话已过期，删除: ${sessionId}`);
-        } else {
-            // 更新最后访问时间
-            sessionData.lastAccess = now;
-            return { sessionId, sessionData };
-        }
-    }
-    
-    // 创建新会话
-    const newSessionId = generateSecureSessionId();
-    const newSessionData: SessionData = {
-        instance: new AlipanQRLogin(),
-        createdAt: now,
-        lastAccess: now,
-        clientFingerprint
-    };
-    
-    loginSessions.set(newSessionId, newSessionData);
-    // console.log(`创建新会话: ${newSessionId}, 客户端指纹: ${clientFingerprint || 'none'}`);
-
-    return { sessionId: newSessionId, sessionData: newSessionData };
-}
-
-// 验证会话所有权（可选的额外安全措施）
-function validateSessionOwnership(sessionId: string, clientFingerprint?: string): boolean {
-    const sessionData = loginSessions.get(sessionId);
-    if (!sessionData) return false;
-    
-    // 如果设置了客户端指纹，进行验证
-    if (sessionData.clientFingerprint && clientFingerprint) {
-        return sessionData.clientFingerprint === clientFingerprint;
-    }
-    
     return true;
 }
 
 // 生成二维码接口
 export async function generateQR(c: Context) {
     try {
-        // 清理过期会话
-        cleanupExpiredSessions();
-        
-        const requestedSessionId = c.req.query('session_id');
-        const clientFingerprint = c.req.header('X-Client-Fingerprint') || c.req.header('User-Agent');
-        
-        // 获取或创建会话
-        const { sessionId, sessionData } = getOrCreateSession(requestedSessionId, clientFingerprint);
-        const alipan = sessionData.instance;
+        const clientFingerprint = getClientFingerprint(c);
+        const alipan = new AlipanQRLogin();
 
         // 获取OAuth URL
         const oauthUrl = await alipan.getOAuthUrl();
@@ -525,7 +443,13 @@ export async function generateQR(c: Context) {
             return c.json({error: '生成二维码失败，可能是网络问题或API变化，请稍后重试'}, 500);
         }
 
-        // console.log(`会话 ${sessionId} 生成二维码成功`);
+        // 将 ck/t 等上游中间态加密交由客户端保存，服务端不保存会话
+        const sessionId = await sealQRState(getQRStateSecret(c), {
+            ck: qrData.ck,
+            t: qrData.t,
+            exp: Date.now() + SESSION_TIMEOUT,
+            fp: clientFingerprint || undefined,
+        });
 
         return c.json({
             success: true,
@@ -549,43 +473,45 @@ export async function checkLogin(c: Context) {
             return c.json({error: '缺少session_id参数'}, 400);
         }
 
-        const clientFingerprint = c.req.header('X-Client-Fingerprint') || c.req.header('User-Agent');
-        
-        // 验证会话所有权
-        if (!validateSessionOwnership(sessionId, clientFingerprint)) {
-            return c.json({error: '会话验证失败'}, 403);
-        }
-
-        const sessionData = loginSessions.get(sessionId);
-        if (!sessionData) {
+        const state = await unsealQRState(getQRStateSecret(c), sessionId);
+        if (!state) {
             return c.json({error: '会话不存在或已过期'}, 404);
         }
 
-        // 更新最后访问时间
-        sessionData.lastAccess = Date.now();
-        
-        const alipan = sessionData.instance;
+        const clientFingerprint = getClientFingerprint(c);
+        if (!verifyFingerprint(state, clientFingerprint)) {
+            return c.json({error: '会话验证失败'}, 403);
+        }
+
+        const alipan = new AlipanQRLogin();
 
         // 查询二维码状态
-        const statusResult = await alipan.queryQRStatus();
+        const statusResult = await alipan.queryQRStatus(state.ck, state.t);
         if (!statusResult) {
             return c.json({error: '查询登录状态失败'}, 500);
         }
 
         const status = statusResult.content.qrCodeStatus;
-        
-        // 如果登录成功，获取访问令牌
+
+        // 如果登录成功，获取访问令牌并直接返回用户/网盘信息
         if (status === 'CONFIRMED') {
             const accessToken = await alipan.getAccessToken(statusResult.content.bizExt);
-            // console.log(`会话 ${sessionId} - 登录确认，token获取: ${accessToken ? '成功' : '失败'}`);
-            if (accessToken) {
-                return c.json({
-                    success: true,
-                    status: 'CONFIRMED',
-                    message: '登录成功',
-                    access_token: accessToken
-                });
+            if (!accessToken) {
+                return c.json({error: '获取登录令牌失败'}, 500);
             }
+            const [userInfo, driveInfo] = await Promise.all([
+                alipan.getUserInfo(),
+                alipan.getDriveInfo(),
+            ]);
+            return c.json({
+                success: true,
+                status: 'CONFIRMED',
+                message: '登录成功',
+                access_token: accessToken,
+                refresh_token: alipan.getRefreshToken(),
+                user_info: userInfo,
+                drive_info: driveInfo
+            });
         }
 
         // 状态消息映射
@@ -608,52 +534,32 @@ export async function checkLogin(c: Context) {
     }
 }
 
-// 获取用户信息接口
+// 获取用户信息接口（无状态：使用调用方提供的 access_token）
 export async function getUserInfo(c: Context) {
     try {
-        const sessionId = c.req.query('session_id');
-        if (!sessionId) {
-            return c.json({error: '缺少session_id参数'}, 400);
+        const accessToken = c.req.query('access_token');
+        if (!accessToken) {
+            return c.json({error: '缺少access_token参数'}, 400);
         }
+        const refreshToken = c.req.query('refresh_token') || '';
 
-        const clientFingerprint = c.req.header('X-Client-Fingerprint') || c.req.header('User-Agent');
-        
-        // 验证会话所有权
-        if (!validateSessionOwnership(sessionId, clientFingerprint)) {
-            return c.json({error: '会话验证失败'}, 403);
-        }
-
-        const sessionData = loginSessions.get(sessionId);
-        if (!sessionData) {
-            return c.json({error: '会话不存在或已过期'}, 404);
-        }
-
-        // 更新最后访问时间
-        sessionData.lastAccess = Date.now();
-        
-        const alipan = sessionData.instance;
-
-        // 检查是否已经登录成功
-        // console.log(`会话 ${sessionId} - 登录状态: ${alipan.isLoggedIn()}, token: ${alipan.getToken() ? '存在' : '不存在'}`);
-        if (!alipan.isLoggedIn()) {
-            return c.json({error: '用户尚未登录成功，请先完成扫码登录'}, 400);
-        }
+        const alipan = new AlipanQRLogin();
 
         // 获取用户信息
-        const userInfo = await alipan.getUserInfo();
+        const userInfo = await alipan.getUserInfo(accessToken);
         if (!userInfo) {
             return c.json({error: '获取用户信息失败，可能是token已过期'}, 500);
         }
 
         // 获取网盘信息
-        const driveInfo = await alipan.getDriveInfo();
+        const driveInfo = await alipan.getDriveInfo(accessToken);
 
         return c.json({
             success: true,
             user_info: userInfo,
             drive_info: driveInfo,
-            access_token: alipan.getToken(),
-            refresh_token: alipan.getRefreshToken()
+            access_token: accessToken,
+            refresh_token: refreshToken
         });
 
     } catch (error) {
@@ -662,34 +568,12 @@ export async function getUserInfo(c: Context) {
     }
 }
 
-// 退出登录接口
+// 退出登录接口（会话状态在客户端，服务端无需清理）
 export async function logout(c: Context) {
-    try {
-        const sessionId = c.req.query('session_id');
-        if (!sessionId) {
-            return c.json({error: '缺少session_id参数'}, 400);
-        }
-
-        const clientFingerprint = c.req.header('X-Client-Fingerprint') || c.req.header('User-Agent');
-        
-        // 验证会话所有权
-        if (!validateSessionOwnership(sessionId, clientFingerprint)) {
-            return c.json({error: '会话验证失败'}, 403);
-        }
-
-        // 删除会话
-        const deleted = loginSessions.delete(sessionId);
-        // console.log(`会话 ${sessionId} 退出登录: ${deleted ? '成功' : '会话不存在'}`);
-
-        return c.json({
-            success: true,
-            message: '退出登录成功'
-        });
-
-    } catch (error) {
-        console.error('退出登录失败:', error);
-        return c.json({error: '退出登录失败'}, 500);
-    }
+    return c.json({
+        success: true,
+        message: '退出登录成功'
+    });
 }
 
 // 刷新令牌 ##############################################################################

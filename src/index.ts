@@ -17,6 +17,7 @@ export type Bindings = {
     ASSETS: Fetcher,
     // 基本配置 ================================
     MAIN_URLS: string, PROXY_API: string | null,
+    ALICLOUD2_STATE_SECRET?: string,
     // 密钥参数 ================================
     baiduyun_ext: string,
     onedrive_uid: string, onedrive_key: string,
