@@ -73,6 +73,7 @@ docker run -d --name oplist-api-server \
   -e OPLIST_PROXY_API="gts.example.com" \
   -e OPLIST_ONEDRIVE_UID= `#optional` \
   -e OPLIST_ONEDRIVE_KEY= `#optional` \
+  -e OPLIST_ONEDRIVE_SCOPES= `#optional` \
   -e OPLIST_ALICLOUD_UID= `#optional` \
   -e OPLIST_ALICLOUD_KEY= `#optional` \
   -e OPLIST_BAIDUYUN_UID= `#optional` \
@@ -107,6 +108,7 @@ docker run -d --name oplist-api-server \
 | `OPLIST_PROXY_API`    | 否   | string   | 部署在大陆的节点需要指定代理谷歌  |
 | `OPLIST_ONEDRIVE_UID` | 否   | string   | OneDrive 客户端ID           |
 | `OPLIST_ONEDRIVE_KEY` | 否   | string   | OneDrive 客户端密钥           |
+| `OPLIST_ONEDRIVE_SCOPES` | 否 | string | OneDrive 授权权限范围，默认 `offline_access Files.ReadWrite` |
 | `OPLIST_ALICLOUD_UID` | 否   | string   | 阿里云盘开发者AppID             |
 | `OPLIST_ALICLOUD_KEY` | 否   | string   | 阿里云盘开发者AppKey            |
 | `OPLIST_BAIDUYUN_UID` | 否   | string   | 百度网盘应用UID                |
@@ -153,6 +155,7 @@ cp wrangler.example.jsonc wrangler.encrypt.jsonc
     "PROXY_API": "gts.example.com",
     "onedrive_uid": "*****************************",
     "onedrive_key": "*****************************",
+    "onedrive_scopes": "",
     "alicloud_uid": "*****************************",
     "alicloud_key": "*****************************",
     "baiduyun_uid": "*****************************",
@@ -268,6 +271,7 @@ npm run build-web
 | `driver_txt` | `str` | 是 | `onedrive_go` | 驱动类型，格式 `driver` + `类型后缀` |
 | `server_set` | `str` | 是 | `true` | 是否使用服务器预设的应用 ID 和密钥 |
 | `secret_key` | `str` | 否 | `3yp8NOMsRulxll44f5ayrxF1vgBfPW85` | 百度网盘额外需要 secret_key 字段 |
+| `all_files` | `str` | 否 | `true` | OneDrive 可选参数；设为 `true` 时将权限范围中的 `Files.ReadWrite` 升级为 `Files.ReadWrite.All` |
 
 #### 返回内容
 

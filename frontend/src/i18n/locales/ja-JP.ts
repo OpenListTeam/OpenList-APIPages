@@ -57,6 +57,8 @@ export default {
   credential: {
     title: '認証情報',
     serverUse: 'OpenList 提供の認証情報を使用',
+    onedriveAllFiles: 'すべてのファイルにアクセス',
+    onedriveAllFilesTip: 'デフォルトの Files.ReadWrite の代わりに Files.ReadWrite.All を使用し、共有ファイルや他者所有のファイルを含むアクセス可能なすべてのファイルの読み書きを許可します。',
     clientUid: 'クライアント ID（ClientID / AppID）',
     clientUidPlaceholder: 'クライアント ID を入力',
     clientKey: 'アプリシークレット（AppKey / Secret）',

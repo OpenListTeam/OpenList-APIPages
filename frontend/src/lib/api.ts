@@ -5,6 +5,7 @@ export interface LoginPayload {
   clientKey: string
   secretKey: string
   refreshUi: string
+  onedriveAllFiles?: boolean
 }
 
 export interface TokenPair {
@@ -36,6 +37,7 @@ async function buildLoginUrl(payload: LoginPayload, refresh: boolean): Promise<s
   url += `&server_use=${payload.serverUse}`
   if (refresh) url += `&refresh_ui=${encodeURIComponent(payload.refreshUi)}`
   if (payload.driver.split('_')[0] === 'baiduyun') url += `&secret_key=${encodeURIComponent(payload.secretKey)}`
+  if (!refresh && prefix === 'onedrive' && payload.onedriveAllFiles) url += '&all_files=true'
   return url
 }
 

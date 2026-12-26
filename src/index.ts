@@ -21,6 +21,7 @@ export type Bindings = {
     // 密钥参数 ================================
     baiduyun_ext: string,
     onedrive_uid: string, onedrive_key: string,
+    OPLIST_ONEDRIVE_SCOPES?: string, onedrive_scopes?: string,
     alicloud_uid: string, alicloud_key: string,
     baiduyun_uid: string, baiduyun_key: string,
     cloud115_uid: string, cloud115_key: string,

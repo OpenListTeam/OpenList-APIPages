@@ -264,10 +264,23 @@ body {
   margin-bottom: 18px;
 }
 
+.field-row + .field-row {
+  margin-top: -12px;
+}
+
 .field-row__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 13px;
   font-weight: 600;
   color: var(--text-secondary);
+}
+
+.field-row__help {
+  opacity: 0.65;
+  cursor: help;
+  font-size: 14px;
 }
 
 .mono-input,

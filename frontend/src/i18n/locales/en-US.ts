@@ -57,6 +57,8 @@ export default {
   credential: {
     title: 'Credentials',
     serverUse: 'Use OpenList provided credentials',
+    onedriveAllFiles: 'Access all files',
+    onedriveAllFilesTip: 'Use Files.ReadWrite.All instead of Files.ReadWrite to allow reading and writing all files you can access, including shared and non-owned files.',
     clientUid: 'Client ID (ClientID / AppID)',
     clientUidPlaceholder: 'Enter client ID',
     clientKey: 'App Secret (AppKey / Secret)',
