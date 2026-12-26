@@ -32,6 +32,15 @@ else
     sed -i "s|onedrive_key=.*|onedrive_key=${OPLIST_ONEDRIVE_KEY}|" .env
 fi
 
+# 替换.env文件中的onedrive_scopes
+if [ -z "${OPLIST_ONEDRIVE_SCOPES}" ]; then
+    echo "ONEDRIVE_SCOPES is not set, skipping replacement."
+else
+    echo "Replacing onedrive_scopes in .env file..."
+    ESCAPED_ONEDRIVE_SCOPES=$(printf '%s' "${OPLIST_ONEDRIVE_SCOPES}" | sed 's/[&|\\"]/\\&/g')
+    sed -i "s|onedrive_scopes=.*|onedrive_scopes=\"${ESCAPED_ONEDRIVE_SCOPES}\"|" .env
+fi
+
 # 替换.env文件中的alicloud_uid
 if [ -z "${OPLIST_ALICLOUD_UID}" ]; then
     echo "ALICLOUD_UID is not set, skipping replacement."

@@ -57,6 +57,8 @@ export default {
   credential: {
     title: '登入憑證',
     serverUse: '使用 OpenList 提供的參數',
+    onedriveAllFiles: '存取所有檔案',
+    onedriveAllFilesTip: '使用 Files.ReadWrite.All 取代預設的 Files.ReadWrite，允許讀寫您有權存取的所有檔案（包含共享檔案與非本人擁有的檔案）。',
     clientUid: '用戶端 ID（ClientID / AppID）',
     clientUidPlaceholder: '請輸入用戶端 ID',
     clientKey: '應用秘鑰（AppKey / Secret）',

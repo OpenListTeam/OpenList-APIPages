@@ -4,6 +4,9 @@ import {showErr} from "../shares/message";
 import * as configs from "../shares/configs";
 import * as refresh from "../shares/refresh";
 import {encodeCallbackData,Secrets} from "../shares/secrets";
+import {DEFAULT_ONEDRIVE_SCOPES, resolveOneDriveScopes} from "../shares/onedrive_scopes";
+
+export {DEFAULT_ONEDRIVE_SCOPES, resolveOneDriveScopes};
 
 const driver_map: Record<string, string[]> = {
     "onedrive_pr": [
@@ -34,10 +37,12 @@ export async function oneLogin(c: Context) {
     const client_key: string = <string>c.req.query('client_key');
     const driver_txt: string = <string>c.req.query('driver_txt');
     const server_use: string = <string>c.req.query('server_use');
+    const all_files: string | undefined = c.req.query('all_files');
     if (server_use == "false")
         if (!driver_txt || !client_uid || !client_key)
             return c.json({text: "参数缺少"}, 500);
-    const scopes_all = 'offline_access Files.ReadWrite.All';
+    const env_scopes: string = c.env?.OPLIST_ONEDRIVE_SCOPES || c.env?.onedrive_scopes || '';
+    const scopes_all = resolveOneDriveScopes(env_scopes, all_files === 'true');
     const client_url: string = driver_map[driver_txt][0];
     const redirector: string = 'https://' + configs.getBaseHost(c) + '/onedrive/callback'
     // 请求参数 ==========================================================================

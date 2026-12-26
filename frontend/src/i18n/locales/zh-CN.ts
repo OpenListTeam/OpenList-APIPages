@@ -57,6 +57,8 @@ export default {
   credential: {
     title: '登录凭据',
     serverUse: '使用 OpenList 提供的参数',
+    onedriveAllFiles: '访问所有文件',
+    onedriveAllFilesTip: '使用 Files.ReadWrite.All 替代默认的 Files.ReadWrite，允许读写您有权访问的所有文件（包括共享文件和非本人拥有的文件）。',
     clientUid: '客户端 ID（ClientID / AppID）',
     clientUidPlaceholder: '请输入客户端 ID',
     clientKey: '应用秘钥（AppKey / Secret）',

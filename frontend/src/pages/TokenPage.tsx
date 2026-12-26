@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, App, Button, Card, Col, Divider, Input, Modal, Row, Select, Space, Switch, Typography } from 'antd'
-import { EyeInvisibleOutlined, EyeOutlined, KeyOutlined, LoginOutlined, ReloadOutlined, ThunderboltOutlined } from '@ant-design/icons'
+import { Alert, App, Button, Card, Col, Divider, Input, Modal, Row, Select, Space, Switch, Tooltip, Typography } from 'antd'
+import { EyeInvisibleOutlined, EyeOutlined, KeyOutlined, LoginOutlined, QuestionCircleOutlined, ReloadOutlined, ThunderboltOutlined } from '@ant-design/icons'
 import Header from '../components/Header'
 import Footer from '../components/Footer'
 import CopyableField from '../components/CopyableField'
@@ -47,6 +47,7 @@ export default function TokenPage() {
   // 表单状态
   const [driver, setDriver] = useState(DEFAULT_DRIVER)
   const [serverUse, setServerUse] = useState(false)
+  const [onedriveAllFiles, setOnedriveAllFiles] = useState(false)
   const [clientUid, setClientUid] = useState('')
   const [clientKey, setClientKey] = useState('')
   const [secretKey, setSecretKey] = useState('')
@@ -115,6 +116,7 @@ export default function TokenPage() {
       if (isServerUseForcedOff(value)) nextServerUse = false
       if (isServerUseForcedOn(value)) nextServerUse = true
       setServerUse(nextServerUse)
+      if (!isOnedrive(value)) setOnedriveAllFiles(false)
 
       // 百度网盘手动登录（OOB）自动填充参数
       if (value === 'baiduyun_ob') {
@@ -193,8 +195,9 @@ export default function TokenPage() {
       clientKey,
       secretKey,
       refreshUi: refreshToken,
+      onedriveAllFiles,
     }),
-    [driver, serverUse, clientUid, clientKey, secretKey, refreshToken],
+    [driver, serverUse, clientUid, clientKey, secretKey, refreshToken, onedriveAllFiles],
   )
 
   const handleError = useCallback(
@@ -561,6 +564,18 @@ export default function TokenPage() {
                       <span>{t('credential.serverUse')}</span>
                     </div>
                     <Switch checked={serverUse} onChange={handleServerUseChange} disabled={serverUseDisabled} />
+                  </div>
+                )}
+
+                {onedrive && (
+                  <div className="field-row">
+                    <div className="field-row__label">
+                      <span>{t('credential.onedriveAllFiles')}</span>
+                      <Tooltip title={t('credential.onedriveAllFilesTip')}>
+                        <QuestionCircleOutlined className="field-row__help" />
+                      </Tooltip>
+                    </div>
+                    <Switch checked={onedriveAllFiles} onChange={setOnedriveAllFiles} />
                   </div>
                 )}
 

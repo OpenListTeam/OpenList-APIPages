@@ -16,6 +16,8 @@ app.use('*', async(c, next)=>{
         baiduyun_ext: process.env.baiduyun_ext || '',
         onedrive_uid: process.env.onedrive_uid || '',
         onedrive_key: process.env.onedrive_key || '',
+        OPLIST_ONEDRIVE_SCOPES: process.env.OPLIST_ONEDRIVE_SCOPES || '',
+        onedrive_scopes: process.env.onedrive_scopes || '',
         alicloud_uid: process.env.alicloud_uid || '',
         alicloud_key: process.env.alicloud_key || '',
         baiduyun_uid: process.env.baiduyun_uid || '',

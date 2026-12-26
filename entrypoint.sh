@@ -2,6 +2,7 @@
 # "MAIN_URLS": "",
 # "onedrive_uid": "",
 # "onedrive_key": "",
+# "onedrive_scopes": "",
 # "alicloud_uid": "",
 # "alicloud_key": "",
 # "baiduyun_uid": "",
@@ -48,6 +49,14 @@ if [ -z "${OPLIST_ONEDRIVE_KEY}" ]; then
 else
     echo "Replacing onedrive_key in wrangler file..."
     sed -i "s|\"onedrive_key\":.*|\"onedrive_key\": \"${OPLIST_ONEDRIVE_KEY}\",|" ./wrangler.jsonc
+fi
+#替换目录下wrangler文件中的onedrive_scopes
+if [ -z "${OPLIST_ONEDRIVE_SCOPES}" ]; then
+    echo "ONEDRIVE_SCOPES is not set, skipping replacement."
+else
+    echo "Replacing onedrive_scopes in wrangler file..."
+    ESCAPED_ONEDRIVE_SCOPES=$(printf '%s' "${OPLIST_ONEDRIVE_SCOPES}" | sed 's/[&|\\"]/\\&/g')
+    sed -i "s|\"onedrive_scopes\":.*|\"onedrive_scopes\": \"${ESCAPED_ONEDRIVE_SCOPES}\",|" ./wrangler.jsonc
 fi
 #替换目录下wrangler文件中的alicloud_uid
 if [ -z "${OPLIST_ALICLOUD_UID}" ]; then

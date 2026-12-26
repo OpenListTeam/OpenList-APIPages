@@ -57,6 +57,8 @@ export default {
   credential: {
     title: '자격 증명',
     serverUse: 'OpenList 제공 자격 증명 사용',
+    onedriveAllFiles: '모든 파일 접근',
+    onedriveAllFilesTip: '기본 Files.ReadWrite 대신 Files.ReadWrite.All을 사용하여 공유 파일 및 타인 소유 파일을 포함해 접근 가능한 모든 파일의 읽기/쓰기를 허용합니다.',
     clientUid: '클라이언트 ID（ClientID / AppID）',
     clientUidPlaceholder: '클라이언트 ID 입력',
     clientKey: '앱 시크릿（AppKey / Secret）',
